@@ -12,7 +12,6 @@ export default function RevenueChart({ data }: RevenueChartProps) {
   }
 
   const maxRevenue = Math.max(...data.map((d) => d.revenue), 1);
-  const maxTickets = Math.max(...data.map((d) => d.tickets), 1);
 
   return (
     <div className="space-y-6">

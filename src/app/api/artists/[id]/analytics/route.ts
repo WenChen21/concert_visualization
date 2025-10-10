@@ -1,14 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getArtistDetailedAnalytics } from '@/lib/analytics-supabase';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const artistId = parseInt(params.id, 10);
+    const { id } = await params;
+    const artistId = parseInt(id, 10);
 
     if (isNaN(artistId)) {
       return NextResponse.json(
