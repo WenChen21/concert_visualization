@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model alembic_version {
+  version_num String @id(map: "alembic_version_pkc") @db.VarChar(32)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model artists {
+  id                       Int                        @id @default(autoincrement())
+  name                     String                     @db.VarChar(255)
+  genre                    String?                    @db.VarChar(100)
+  description              String?                    @db.VarChar
+  social_media_handle      String?                    @db.VarChar(100)
+  created_at               DateTime?                  @db.Timestamp(6)
+  updated_at               DateTime?                  @db.Timestamp(6)
+  concerts                 concerts[]
+  conversions              conversions[]
+  interactions             interactions[]
+  user_artist_attributions user_artist_attributions[]
+
+  @@index([id], map: "ix_artists_id")
+  @@index([name], map: "ix_artists_name")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model concerts {
+  id               Int            @id @default(autoincrement())
+  artist_id        Int
+  title            String         @db.VarChar(255)
+  venue            String?        @db.VarChar(255)
+  city             String?        @db.VarChar(100)
+  country          String?        @db.VarChar(100)
+  date             DateTime       @db.Timestamp(6)
+  ticket_price_min Decimal?       @db.Decimal(10, 2)
+  ticket_price_max Decimal?       @db.Decimal(10, 2)
+  total_tickets    Int?
+  tickets_sold     Int?
+  created_at       DateTime?      @db.Timestamp(6)
+  updated_at       DateTime?      @db.Timestamp(6)
+  artists          artists        @relation(fields: [artist_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  conversions      conversions[]
+  interactions     interactions[]
+
+  @@index([artist_id], map: "ix_concerts_artist_id")
+  @@index([date], map: "ix_concerts_date")
+  @@index([id], map: "ix_concerts_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model conversions {
+  id                    Int       @id @default(autoincrement())
+  user_id               Int
+  artist_id             Int
+  concert_id            Int?
+  view_timestamp        DateTime? @db.Timestamp(6)
+  click_timestamp       DateTime? @db.Timestamp(6)
+  purchase_timestamp    DateTime? @db.Timestamp(6)
+  stream_timestamp      DateTime? @db.Timestamp(6)
+  converted_to_click    Int?
+  converted_to_purchase Int?
+  converted_to_stream   Int?
+  time_to_click         Int?
+  time_to_purchase      Int?
+  time_to_stream        Int?
+  purchase_amount       Decimal?  @db.Decimal(10, 2)
+  created_at            DateTime? @db.Timestamp(6)
+  updated_at            DateTime? @db.Timestamp(6)
+  artists               artists   @relation(fields: [artist_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  concerts              concerts? @relation(fields: [concert_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                 users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([artist_id, view_timestamp], map: "idx_conversion_funnel")
+  @@index([artist_id], map: "ix_conversions_artist_id")
+  @@index([id], map: "ix_conversions_id")
+  @@index([user_id], map: "ix_conversions_user_id")
+  @@index([view_timestamp], map: "ix_conversions_view_timestamp")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model interactions {
+  id               Int             @id @default(autoincrement())
+  user_id          Int
+  artist_id        Int
+  concert_id       Int?
+  interaction_type interactiontype
+  timestamp        DateTime?       @db.Timestamp(6)
+  channel          String?         @db.VarChar(50)
+  device           String?         @db.VarChar(50)
+  session_id       String?         @db.VarChar(100)
+  referrer         String?         @db.VarChar(255)
+  amount           Decimal?        @db.Decimal(10, 2)
+  quantity         Int?
+  duration_seconds Int?
+  created_at       DateTime?       @db.Timestamp(6)
+  artists          artists         @relation(fields: [artist_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  concerts         concerts?       @relation(fields: [concert_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users           @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([session_id, timestamp], map: "idx_session_time")
+  @@index([user_id, artist_id, timestamp], map: "idx_user_artist_time")
+  @@index([artist_id], map: "ix_interactions_artist_id")
+  @@index([concert_id], map: "ix_interactions_concert_id")
+  @@index([id], map: "ix_interactions_id")
+  @@index([interaction_type], map: "ix_interactions_interaction_type")
+  @@index([session_id], map: "ix_interactions_session_id")
+  @@index([timestamp], map: "ix_interactions_timestamp")
+  @@index([user_id], map: "ix_interactions_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model user_artist_attributions {
+  id                      Int       @id @default(autoincrement())
+  user_id                 Int
+  artist_id               Int
+  attribution_score       Float?
+  total_interactions      Int?
+  last_interaction        DateTime? @db.Timestamp(6)
+  first_interaction       DateTime? @db.Timestamp(6)
+  view_count              Int?
+  click_count             Int?
+  ticket_purchase_count   Int?
+  merch_purchase_count    Int?
+  social_engagement_count Int?
+  stream_count            Int?
+  total_spent             Decimal?  @db.Decimal(10, 2)
+  updated_at              DateTime? @db.Timestamp(6)
+  artists                 artists   @relation(fields: [artist_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                   users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, artist_id], map: "idx_user_artist")
+  @@index([attribution_score], map: "idx_attribution_score")
+  @@index([artist_id], map: "ix_user_artist_attributions_artist_id")
+  @@index([id], map: "ix_user_artist_attributions_id")
+  @@index([user_id], map: "ix_user_artist_attributions_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model users {
+  id                       Int                        @id @default(autoincrement())
+  email                    String?                    @unique(map: "ix_users_email") @db.VarChar(255)
+  username                 String?                    @unique(map: "ix_users_username") @db.VarChar(100)
+  first_name               String?                    @db.VarChar(100)
+  last_name                String?                    @db.VarChar(100)
+  country                  String?                    @db.VarChar(100)
+  created_at               DateTime?                  @db.Timestamp(6)
+  last_active              DateTime?                  @db.Timestamp(6)
+  conversions              conversions[]
+  interactions             interactions[]
+  user_artist_attributions user_artist_attributions[]
+
+  @@index([id], map: "ix_users_id")
+}
+
+enum interactiontype {
+  VIEW
+  CLICK
+  TICKET_PURCHASE
+  MERCH_PURCHASE
+  SOCIAL_ENGAGEMENT
+  STREAM
+}
