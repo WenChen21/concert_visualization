@@ -1,5 +1,61 @@
 import { createClient } from './supabase'
 
+// Database result types
+interface DbInteraction {
+  id: number
+  interaction_type: 'VIEW' | 'CLICK' | 'TICKET_PURCHASE' | 'MERCH_PURCHASE' | 'STREAM' | 'SOCIAL_ENGAGEMENT'
+  amount: number | null
+  timestamp?: string
+}
+
+interface DbConcert {
+  id: number
+  date: string
+  venue?: string | null
+  city?: string | null
+  country?: string | null
+  total_tickets: number
+  tickets_sold: number
+}
+
+interface DbConversion {
+  id: number
+  converted_to_purchase: boolean | number
+}
+
+interface DbUser {
+  first_name: string | null
+  last_name: string | null
+  username: string | null
+  email: string | null
+}
+
+interface DbAttribution {
+  user_id: number
+  attribution_score: number
+  total_interactions: number
+  view_count: number
+  click_count: number
+  ticket_purchase_count: number
+  merch_purchase_count: number
+  social_engagement_count: number
+  stream_count: number
+  total_spent: number
+  first_interaction: string
+  last_interaction: string
+  users: DbUser | DbUser[] | null
+}
+
+interface DbArtist {
+  id: number
+  name: string
+  genre: string | null
+  social_media_handle: string | null
+  concerts?: DbConcert[]
+  interactions?: DbInteraction[]
+  conversions?: DbConversion[]
+}
+
 export interface TopFan {
   userId: number
   userName: string
@@ -150,17 +206,17 @@ export async function getTopArtistsAnalytics(limit: number = 10): Promise<Artist
 
   if (!artists) return []
 
-  const artistAnalytics: ArtistAnalytics[] = artists.map((artist: any) => {
+  const artistAnalytics: ArtistAnalytics[] = artists.map((artist: DbArtist) => {
     // Calculate revenue
     const ticketPurchases = artist.interactions?.filter(
-      (i: any) => i.interaction_type === 'TICKET_PURCHASE'
+      (i: DbInteraction) => i.interaction_type === 'TICKET_PURCHASE'
     ) || []
-    const revenue = ticketPurchases.reduce((sum: number, i: any) => sum + (Number(i.amount) || 0), 0)
+    const revenue = ticketPurchases.reduce((sum: number, i: DbInteraction) => sum + (Number(i.amount) || 0), 0)
     const ticketsSold = ticketPurchases.length
     console.log(ticketPurchases)
     // Calculate total tickets available
     const totalTickets = artist.concerts?.reduce(
-      (sum: number, c: any) => sum + (c.total_tickets || 0),
+      (sum: number, c: DbConcert) => sum + (c.total_tickets || 0),
       0
     ) || 0
 
@@ -170,20 +226,20 @@ export async function getTopArtistsAnalytics(limit: number = 10): Promise<Artist
     // Count upcoming concerts
     const now = new Date()
     const upcomingConcerts = artist.concerts?.filter(
-      (c: any) => new Date(c.date) > now
+      (c: DbConcert) => new Date(c.date) > now
     ).length || 0
 
     // Interaction metrics - ALL 6 TYPES
     const interactions = artist.interactions || []
-    const views = interactions.filter((i: any) => i.interaction_type === 'VIEW').length
-    const clicks = interactions.filter((i: any) => i.interaction_type === 'CLICK').length
+    const views = interactions.filter((i: DbInteraction) => i.interaction_type === 'VIEW').length
+    const clicks = interactions.filter((i: DbInteraction) => i.interaction_type === 'CLICK').length
     const purchases = ticketsSold
-    const merchPurchases = interactions.filter((i: any) => i.interaction_type === 'MERCH_PURCHASE')
-    const streams = interactions.filter((i: any) => i.interaction_type === 'STREAM').length
-    const socialEngagements = interactions.filter((i: any) => i.interaction_type === 'SOCIAL_ENGAGEMENT').length
+    const merchPurchases = interactions.filter((i: DbInteraction) => i.interaction_type === 'MERCH_PURCHASE')
+    const streams = interactions.filter((i: DbInteraction) => i.interaction_type === 'STREAM').length
+    const socialEngagements = interactions.filter((i: DbInteraction) => i.interaction_type === 'SOCIAL_ENGAGEMENT').length
 
     // Calculate merch revenue
-    const merchRevenue = merchPurchases.reduce((sum: number, i: any) => sum + (Number(i.amount) || 0), 0)
+    const merchRevenue = merchPurchases.reduce((sum: number, i: DbInteraction) => sum + (Number(i.amount) || 0), 0)
     const averageMerchPrice = merchPurchases.length > 0 ? merchRevenue / merchPurchases.length : 0
 
     // Conversion rates
@@ -281,13 +337,13 @@ export async function getArtistDetailedAnalytics(artistId: number): Promise<Arti
 
   // Calculate basic analytics
   const ticketPurchases = artist.interactions?.filter(
-    (i: any) => i.interaction_type === 'TICKET_PURCHASE'
+    (i: DbInteraction) => i.interaction_type === 'TICKET_PURCHASE'
   ) || []
-  const revenue = ticketPurchases.reduce((sum: number, i: any) => sum + (Number(i.amount) || 0), 0)
+  const revenue = ticketPurchases.reduce((sum: number, i: DbInteraction) => sum + (Number(i.amount) || 0), 0)
   const ticketsSold = ticketPurchases.length
 
   const totalTickets = artist.concerts?.reduce(
-    (sum: number, c: any) => sum + (c.total_tickets || 0),
+    (sum: number, c: DbConcert) => sum + (c.total_tickets || 0),
     0
   ) || 0
 
@@ -295,19 +351,19 @@ export async function getArtistDetailedAnalytics(artistId: number): Promise<Arti
 
   const now = new Date()
   const upcomingConcerts = artist.concerts?.filter(
-    (c: any) => new Date(c.date) > now
+    (c: DbConcert) => new Date(c.date) > now
   ).length || 0
 
   const interactions = artist.interactions || []
-  const views = interactions.filter((i: any) => i.interaction_type === 'VIEW').length
-  const clicks = interactions.filter((i: any) => i.interaction_type === 'CLICK').length
+  const views = interactions.filter((i: DbInteraction) => i.interaction_type === 'VIEW').length
+  const clicks = interactions.filter((i: DbInteraction) => i.interaction_type === 'CLICK').length
   const purchases = ticketsSold
-  const merchPurchases = interactions.filter((i: any) => i.interaction_type === 'MERCH_PURCHASE')
-  const streams = interactions.filter((i: any) => i.interaction_type === 'STREAM').length
-  const socialEngagements = interactions.filter((i: any) => i.interaction_type === 'SOCIAL_ENGAGEMENT').length
+  const merchPurchases = interactions.filter((i: DbInteraction) => i.interaction_type === 'MERCH_PURCHASE')
+  const streams = interactions.filter((i: DbInteraction) => i.interaction_type === 'STREAM').length
+  const socialEngagements = interactions.filter((i: DbInteraction) => i.interaction_type === 'SOCIAL_ENGAGEMENT').length
 
   // Calculate merch revenue
-  const merchRevenue = merchPurchases.reduce((sum: number, i: any) => sum + (Number(i.amount) || 0), 0)
+  const merchRevenue = merchPurchases.reduce((sum: number, i: DbInteraction) => sum + (Number(i.amount) || 0), 0)
   const averageMerchPrice = merchPurchases.length > 0 ? merchRevenue / merchPurchases.length : 0
 
   const viewToClickRate = views > 0 ? (clicks / views) * 100 : 0
@@ -315,14 +371,7 @@ export async function getArtistDetailedAnalytics(artistId: number): Promise<Arti
   const overallConversionRate = views > 0 ? (purchases / views) * 100 : 0
 
   // Process concerts with revenue data
-  const concertsWithRevenue = artist.concerts?.map((concert: any) => {
-    // Get purchases for this concert
-    const concertPurchases = ticketPurchases.filter((p: any) => {
-      // Note: You might need to add concert_id to interactions table to properly link
-      // For now, we'll distribute revenue proportionally
-      return true
-    })
-    
+  const concertsWithRevenue = artist.concerts?.map((concert: DbConcert) => {
     const concertRevenue = concert.tickets_sold * avgTicketPrice
     const selloutPercentage = concert.total_tickets > 0 
       ? (concert.tickets_sold / concert.total_tickets) * 100 
@@ -331,18 +380,20 @@ export async function getArtistDetailedAnalytics(artistId: number): Promise<Arti
     return {
       id: concert.id,
       date: concert.date,
-      venue: concert.venue,
-      city: concert.city,
-      country: concert.country,
+      venue: concert.venue ?? null,
+      city: concert.city ?? null,
+      country: concert.country ?? null,
       totalTickets: concert.total_tickets,
       ticketsSold: concert.tickets_sold,
       revenue: concertRevenue,
       selloutPercentage,
     }
-  }).sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()) || []
+  }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) || []
 
+  // Calculate monthly revenue
   const monthlyData: { [key: string]: { revenue: number; tickets: number } } = {}
-  ticketPurchases.forEach((purchase: any) => {
+  ticketPurchases.forEach((purchase: DbInteraction) => {
+    if (!purchase.timestamp) return
     const date = new Date(purchase.timestamp)
     const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
     
@@ -359,7 +410,8 @@ export async function getArtistDetailedAnalytics(artistId: number): Promise<Arti
 
   // Calculate interaction timeline (daily aggregations)
   const timelineData: { [key: string]: { views: number; clicks: number; purchases: number } } = {}
-  interactions.forEach((interaction: any) => {
+  interactions.forEach((interaction: DbInteraction) => {
+    if (!interaction.timestamp) return
     const date = new Date(interaction.timestamp)
     const dateKey = date.toISOString().split('T')[0]
     
@@ -444,8 +496,9 @@ export async function getArtistTopFans(artistId: number, limit: number = 10): Pr
     return []
   }
 
-  return attributions.map((attr: any) => {
-    const user = attr.users
+  return attributions.map((attr: DbAttribution) => {
+    // Handle users field which can be an object, array, or null
+    const user = Array.isArray(attr.users) ? attr.users[0] : attr.users
     const userName = user?.first_name && user?.last_name 
       ? `${user.first_name} ${user.last_name}`
       : user?.username || user?.email?.split('@')[0] || 'Unknown User'
